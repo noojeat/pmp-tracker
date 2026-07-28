@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PMP D-Day</title>
+<style>
+  :root{
+    --bg:#F5F6F8; --card:#FFFFFF; --ink:#14213D; --sub:#7A8299;
+    --accent:#2E5BFF; --accent-soft:#EAF0FF; --done:#B9C0D4;
+    --line:#ECEEF3; --star:#F59E0B; --warn:#E5484D;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg)}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro KR","Apple SD Gothic Neo","Segoe UI",sans-serif;
+    color:var(--ink); padding:env(safe-area-inset-top) 0 40px;
+    max-width:520px; margin:0 auto;
+  }
+  header{padding:24px 20px 14px}
+  .dday-row{display:flex;align-items:baseline;justify-content:space-between}
+  .dday{font-size:44px;font-weight:800;letter-spacing:-1.5px}
+  .dday small{font-size:15px;font-weight:600;color:var(--sub);letter-spacing:0;margin-left:8px}
+  .pct{font-size:17px;font-weight:700;color:var(--accent)}
+  .bar{height:6px;background:#E4E7EF;border-radius:3px;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .35s ease}
+  .today-card{
+    margin:6px 16px 4px;background:var(--card);border-radius:18px;padding:16px 18px;
+    box-shadow:0 1px 3px rgba(20,33,61,.06);
+  }
+  .today-card .eyebrow{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em;margin-bottom:6px}
+  .today-card .t-task{font-size:17px;font-weight:600;line-height:1.4}
+  .today-card .t-none{font-size:15px;color:var(--sub)}
+  /* shift control */
+  .shift{
+    margin:10px 16px 0;background:var(--card);border-radius:18px;padding:12px 16px;
+    box-shadow:0 1px 3px rgba(20,33,61,.05);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .shift .s-info{font-size:13px;color:var(--sub);line-height:1.45;min-width:0}
+  .shift .s-info b{color:var(--ink);font-weight:700}
+  .shift .s-info .lag{color:var(--warn);font-weight:700}
+  .s-btns{display:flex;gap:8px;flex:none}
+  .s-btns button{
+    font-family:inherit;font-size:14px;font-weight:700;border:none;border-radius:12px;
+    padding:10px 14px;cursor:pointer;min-height:44px;
+  }
+  .b-push{background:var(--accent);color:#fff}
+  .b-pull{background:#EDF0F6;color:var(--ink)}
+  .b-pull:disabled{opacity:.35}
+  .wk{margin:22px 16px 0}
+  .wk h2{font-size:13px;font-weight:700;color:var(--sub);padding:0 4px 8px;letter-spacing:.02em}
+  .list{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 3px rgba(20,33,61,.05)}
+  .row{
+    display:flex;align-items:center;gap:12px;padding:13px 16px;min-height:52px;
+    border-bottom:1px solid var(--line);cursor:pointer;user-select:none;-webkit-user-select:none;
+  }
+  .row:last-child{border-bottom:none}
+  .row.today-hl{background:var(--accent-soft)}
+  .chk{
+    flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #C9CFDE;
+    display:flex;align-items:center;justify-content:center;transition:all .15s;
+  }
+  .row.done .chk{background:var(--accent);border-color:var(--accent)}
+  .chk svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none;opacity:0;transform:scale(.5);transition:all .15s}
+  .row.done .chk svg{opacity:1;transform:scale(1)}
+  .meta{flex:1;min-width:0}
+  .date{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:2px}
+  .date .miss{color:var(--warn);font-weight:700}
+  .task{font-size:15px;font-weight:500;line-height:1.35}
+  .row.done .task,.row.done .date{color:var(--done);text-decoration:line-through;text-decoration-color:#D5DAE6}
+  .star{color:var(--star);font-weight:700}
+  .exam .task{font-weight:800;color:var(--accent)}
+  footer{padding:26px 20px 10px;font-size:12px;color:var(--sub);text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="dday-row">
+    <div class="dday" id="dday">D-?<small id="examLbl"></small></div>
+    <div class="pct" id="pct">0%</div>
+  </div>
+  <div class="bar"><i id="barfill"></i></div>
+</header>
+
+<div class="today-card">
+  <div class="eyebrow" id="todayLabel">오늘</div>
+  <div class="t-task" id="todayTask">불러오는 중…</div>
+</div>
+
+<div class="shift">
+  <div class="s-info" id="shiftInfo"></div>
+  <div class="s-btns">
+    <button class="b-pull" id="btnPull">−1일</button>
+    <button class="b-push" id="btnPush">+1일 미루기</button>
+  </div>
+</div>
+
+<div id="weeks"></div>
+
+<footer>탭하면 완료 체크 · 자동 저장됨<br>못한 날이 있으면 "+1일 미루기"로 전체 일정을 그대로 밀 수 있어</footer>
+
+<script>
+// base plan starts 2026-07-28; dates are computed from offset
+const PLAN = [
+ {w:"1주차 · 강의 시작", d:[
+  ["2026-07-28","섹션 1~2 (PM 기초) — 1h"],
+  ["2026-07-29","섹션 3 (프로세스·애자일 개요) — 1h"],
+  ["2026-07-30","섹션 4 — 1h"],
+  ["2026-07-31","섹션 5 — 1h"],
+  ["2026-08-01","섹션 6~9 — 3h"],
+  ["2026-08-02","섹션 10~12 + 경력 서술 초안 — 3h"]]},
+ {w:"2주차 · 강의 + 지원서", d:[
+  ["2026-08-03","섹션 13 — 1h"],
+  ["2026-08-04","섹션 14 — 1h"],
+  ["2026-08-05","경력 서술 완성 + PMI 멤버십 가입 — 1h"],
+  ["2026-08-06","★ PMI 지원서 제출",1],
+  ["2026-08-07","섹션 15 — 1h"],
+  ["2026-08-08","섹션 16~18 — 3h"],
+  ["2026-08-09","섹션 19~21 — 3h"]]},
+ {w:"3주차 · 강의 완주", d:[
+  ["2026-08-10","남은 섹션 1개 — 1h"],
+  ["2026-08-11","남은 섹션 1개 — 1h"],
+  ["2026-08-12","남은 섹션 1개 — 1h"],
+  ["2026-08-13","남은 섹션 1개 — 1h"],
+  ["2026-08-14","남은 섹션 1개 — 1h"],
+  ["2026-08-15","강의 완주 + 35시간 수료증 발급 — 3h"],
+  ["2026-08-16","★ 응시료 결제 + 시험 예약 + 미니 모의고사 — 3h",1]]},
+ {w:"4주차 · 모의고사 1라운드", d:[
+  ["2026-08-17","People 도메인 문제 50 — 1h"],
+  ["2026-08-18","오답 복습 — 1h"],
+  ["2026-08-19","Process 도메인 문제 50 — 1h"],
+  ["2026-08-20","오답 복습 — 1h"],
+  ["2026-08-21","Business Environment 문제 30 — 1h"],
+  ["2026-08-22","★ 풀 모의고사 1회 (180문항·230분) — 4h",1],
+  ["2026-08-23","모의고사 오답 전수 복습 — 3h"]]},
+ {w:"5주차 · 모의고사 2라운드", d:[
+  ["2026-08-24","취약 도메인 문제 40~50 + 오답 — 1h"],
+  ["2026-08-25","취약 도메인 문제 40~50 + 오답 — 1h"],
+  ["2026-08-26","취약 도메인 문제 40~50 + 오답 — 1h"],
+  ["2026-08-27","취약 도메인 문제 40~50 + 오답 — 1h"],
+  ["2026-08-28","취약 도메인 문제 40~50 + 오답 — 1h"],
+  ["2026-08-29","★ 풀 모의고사 2회 — 목표 70%+ — 4h",1],
+  ["2026-08-30","오답 복습 + PM Mindset 재시청 — 3h"]]},
+ {w:"6주차 · 파이널", d:[
+  ["2026-08-31","애자일·하이브리드 집중 — 1h"],
+  ["2026-09-01","취약 파트 문제 — 1h"],
+  ["2026-09-02","★ 풀 모의고사 3회 — 목표 75%+ — 2h+",1],
+  ["2026-09-03","오답 + 공식·용어 최종 정리 — 1h"],
+  ["2026-09-04","가벼운 복습 + 신분증·예약 확인 — 30min"],
+  ["2026-09-05","★★ PMP 시험",2]]}
+];
+
+const KEY = "pmp-tracker-v2";
+const DAYS = ["일","월","화","수","목","금","토"];
+let state = { done:{}, offset:0 };
+
+const parse = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const addDays = (dt,n) => { const c=new Date(dt); c.setDate(c.getDate()+n); return c; };
+const today0 = () => { const n=new Date(); n.setHours(0,0,0,0); return n; };
+const fmtMD = dt => (dt.getMonth()+1)+"/"+dt.getDate();
+
+function render(){
+  const wrap = document.getElementById("weeks");
+  wrap.innerHTML = "";
+  const td = today0().getTime();
+  let total=0, doneN=0, todayTask=null, missed=0, examDate=null;
+
+  PLAN.forEach(week=>{
+    const sec=document.createElement("div"); sec.className="wk";
+    sec.innerHTML=`<h2>${week.w}</h2>`;
+    const list=document.createElement("div"); list.className="list";
+    week.d.forEach(([base,task,flag])=>{
+      total++;
+      const dt=addDays(parse(base),state.offset);
+      const t=dt.getTime();
+      const isDone=!!state.done[base];
+      if(isDone) doneN++;
+      const isToday=(t===td);
+      const isPastMiss=(!isDone && t<td);
+      if(isPastMiss) missed++;
+      if(isToday) todayTask=task;
+      if(flag===2) examDate=dt;
+      const row=document.createElement("div");
+      row.className="row"+(isDone?" done":"")+(isToday?" today-hl":"")+(flag===2?" exam":"");
+      row.innerHTML=`
+        <div class="chk"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></div>
+        <div class="meta">
+          <div class="date">${fmtMD(dt)} (${DAYS[dt.getDay()]})${isToday?" · 오늘":""}${isPastMiss?' <span class="miss">놓침</span>':""}</div>
+          <div class="task">${flag?'<span class="star"></span>':""}${task}</div>
+        </div>`;
+      row.onclick=()=>toggle(base);
+      list.appendChild(row);
+    });
+    sec.appendChild(list); wrap.appendChild(sec);
+  });
+
+  // header / d-day follows shifted exam date
+  const days=Math.ceil((examDate-today0())/86400000);
+  document.getElementById("dday").innerHTML=
+    (days>0?`D-${days}`:days===0?"D-DAY":"완료")+
+    `<small>${fmtMD(examDate)} (${DAYS[examDate.getDay()]}) 시험</small>`;
+  const pct=total?Math.round(doneN/total*100):0;
+  document.getElementById("pct").textContent=pct+"%";
+  document.getElementById("barfill").style.width=pct+"%";
+
+  const tt=document.getElementById("todayTask"), tl=document.getElementById("todayLabel");
+  if(todayTask){ tl.textContent="오늘 할 일"; tt.textContent=todayTask; tt.className="t-task"; }
+  else{ tl.textContent="오늘"; tt.textContent="계획된 일정 없음"; tt.className="t-task t-none"; }
+
+  // shift info
+  const info=document.getElementById("shiftInfo");
+  let msg = state.offset===0 ? "일정 조정 없음" : `<b>+${state.offset}일</b> 밀림 · 시험일 <b>${fmtMD(examDate)}</b>`;
+  if(missed>0) msg += ` · <span class="lag">놓친 항목 ${missed}개</span>`;
+  info.innerHTML=msg;
+  document.getElementById("btnPull").disabled=(state.offset<=0);
+}
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+async function toggle(base){
+  state.done[base]=!state.done[base];
+  if(!state.done[base]) delete state.done[base];
+  render(); save();
+}
+document.getElementById("btnPush").onclick=()=>{ state.offset++; render(); save(); };
+document.getElementById("btnPull").onclick=()=>{ if(state.offset>0){ state.offset--; render(); save(); } };
+
+(function init(){
+  try{
+    const v=localStorage.getItem(KEY);
+    if(v){ const s=JSON.parse(v); state.done=s.done||{}; state.offset=s.offset||0; }
+  }catch(e){}
+  render();
+  const hl=document.querySelector(".today-hl");
+  if(hl) setTimeout(()=>hl.scrollIntoView({block:"center",behavior:"smooth"}),300);
+})();
+</script>
+</body>
+</html>
